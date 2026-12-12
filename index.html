@@ -360,7 +360,7 @@ const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>1-Math.pow(1-t,3);
 let W=0,H=0,P=0;
 function hex(x,y,r,fy){cx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k;cx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a)*fy)}cx.closePath()}
 function render(){
-  const L=Math.max(.12,ease(cl(P/.3))),Z=1+.16*ease(P),hz=H*.5,cxm=W/2;
+  const L=Math.max(.12,ease(cl(P/.3))),Z=1+.16*ease(P),por=W<H*.9,hz=H*(por?.36:.5),cxm=W/2;
   cx.fillStyle='#050506';cx.fillRect(0,0,W,H);
   const wall=cx.createLinearGradient(0,hz*.2,0,hz);wall.addColorStop(0,'#050506');wall.addColorStop(1,`rgba(70,74,84,${.55*L})`);cx.fillStyle=wall;cx.fillRect(0,0,W,hz);
   /* piso xadrez em perspectiva */
@@ -384,7 +384,7 @@ function render(){
     else{cx.strokeStyle='rgba(80,84,92,.25)';cx.lineWidth=1;cx.stroke()}
   }}
   /* carro */
-  const s=Math.min(W*(W>900?.56:.8),H*1.05)/1010*Z,gx=cxm-505*s+(W>900?W*.14:0),gy=hz+(H-hz)*.62*Z;
+  const s=Math.min(W*(W>900?.56:por?.9:.8),H*1.05)/1010*Z,gx=cxm-505*s+(W>900?W*.14:0),gy=hz+(H-hz)*(por?.3:.62)*Z;
   const glow=cx.createRadialGradient(cxm,gy,10,cxm,gy,560*s);glow.addColorStop(0,`rgba(223,232,255,${.22*L})`);glow.addColorStop(1,'rgba(223,232,255,0)');cx.fillStyle=glow;cx.fillRect(0,hz,W,H-hz);
   cx.save();cx.translate(gx,gy);cx.scale(s,s);
   cx.save();cx.scale(1,-.35);cx.globalAlpha=.12*L;cx.fillStyle='#8c919a';cx.fill(pB);cx.restore();
