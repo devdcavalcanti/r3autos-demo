@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>R3 Autos Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,700;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  loja de seminovos de bairro, confiante e animada ("Vem pra R3")
+   IDEA   o próprio showroom da R3: piso xadrez, luzes hexagonais, carro com laço vermelho
+   PICTURE cena em canvas guiada pela rolagem: luzes acendem, scanner percorre o carro, laço cai no teto
+   COLOUR preto do logo #0a0a0b, branco, luz de LED #dfe8ff, vermelho do laço #e3261c; mundo noturno fixo
+   LAYOUT cena em tela cheia com legenda no canto; depois faixas de largura total, empilhando abaixo de 600px */
+:root{color-scheme:dark;--bg:#0a0a0b;--bg2:#131316;--line:#26262b;--ink:#f5f5f3;--mut:#a9a9b0;--red:#e3261c;--red2:#ff4a3d;--led:#dfe8ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,4.6vw,52px)}h3{font-size:20px}p{margin:0}a{color:inherit}
+.band{padding-block:clamp(48px,7vw,104px);padding-inline:max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--red);color:#fff;font:700 16px Archivo,sans-serif;text-decoration:none;cursor:pointer;transition:background .2s}
+.btn:hover{background:var(--red2)}.btn.ghost{background:transparent;border:1px solid #ffffff55}.btn.ghost:hover{border-color:#fff}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.note{font-size:13px;color:var(--mut)}
+.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}.head p{max-width:46ch;color:var(--mut);font-size:17px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px max(5vw,16px);background:linear-gradient(#0a0a0bee,#0a0a0b00)}
+.logo{display:flex;flex-direction:column;align-items:center;text-decoration:none;line-height:1}
+.logo svg{width:74px;height:16px;stroke:#fff;fill:none;stroke-width:2}
+.logo b{font-size:24px;font-weight:800;letter-spacing:-.02em}.logo b i{font-size:12px;font-style:italic;margin-left:4px;letter-spacing:.02em}
+.nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-size:15px;color:var(--mut)}
+.nav ul a{text-decoration:none}.nav ul a:hover{color:var(--ink)}
+.nav .btn{min-height:40px;padding:0 16px;font-size:14px}
+@media(max-width:860px){.nav ul{display:none}}
+.nav.solid{background:#0a0a0bf2;border-bottom:1px solid var(--line)}
+</style>
+<nav class="nav">
+  <a class="logo" href="#topo" aria-label="R3 Autos"><svg viewBox="0 0 74 16" aria-hidden="true"><path d="M2 14C10 13 14 6 30 4S58 5 72 13M8 14h58"/></svg><b>R3<i>AUTOS</i></b></a>
+  <ul>
+    <li><a href="#estoque">Estoque</a></li>
+    <li><a href="#simulador">Financiamento</a></li>
+    <li><a href="#troca">Seu usado na troca</a></li>
+    <li><a href="#sonhos">Sonhos realizados</a></li>
+    <li><a href="#loja">A loja</a></li>
+  </ul>
+  <a class="btn" href="#contato">Falar no WhatsApp</a>
+</nav>
+
+<style>
+.hero{position:relative;height:340vh}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;background:#050506}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0a0a0b99 0,#0a0a0b00 20%,#0a0a0b00 55%,#0a0a0bdd 100%)}
+.cap,.prog,.hint{z-index:2}
+.cap{position:absolute;left:max(5vw,16px);bottom:max(8vh,44px);max-width:min(640px,90vw);transition:opacity .25s,transform .25s}
+.cap h1{font-size:clamp(40px,6.4vw,80px);text-shadow:0 2px 30px #000a}
+.cap h1.it{font-style:italic;text-transform:uppercase;letter-spacing:-.01em}
+.cap p{margin-top:14px;font-size:clamp(17px,1.6vw,20px);color:#e9e9e9;text-shadow:0 1px 12px #000c}
+.cap .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;list-style:none;padding:0}
+.chips li{font-size:14px;padding:6px 12px;border-radius:999px;background:#0a0a0bcc;border:1px solid #dfe8ff55}
+.cap.c2,.cap.c3{opacity:0;transform:translateY(16px)}
+.prog{position:absolute;right:max(5vw,16px);bottom:max(8vh,44px);width:3px;height:120px;background:#ffffff30;border-radius:3px}
+.prog i{position:absolute;inset:0 0 auto 0;height:0;background:var(--red);border-radius:3px}
+.hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:13px;color:#ffffffb0;white-space:nowrap}
+@media(max-width:600px){.prog{display:none}.cap{bottom:60px}}
+</style>
+<header class="hero" id="topo">
+  <div class="stage">
+    <canvas id="scene" aria-label="Cena guiada pela rolagem: as luzes do showroom acendem, um scanner percorre o carro mostrando os pontos conferidos e um laço vermelho cai sobre o teto"></canvas>
+    <div class="cap c1">
+      <h1>Seu próximo carro já está na vitrine.</h1>
+      <p>Seminovos selecionados, com procedência e financiamento facilitado. Rua José Natário, Recife.</p>
+    </div>
+    <div class="cap c2">
+      <h1>Conferido ponto a ponto.</h1>
+      <p>Antes de chegar à vitrine, cada carro passa por vistoria e checagem de documentos.</p>
+      <ul class="chips"><li>Laudo cautelar</li><li>Revisão</li><li>Pneus e freios</li><li>Documentação</li></ul>
+    </div>
+    <div class="cap c3">
+      <h1 class="it">Mais um sonho realizado.</h1>
+      <p>Te anima e vem pra R3.</p>
+      <div class="row"><a class="btn" href="#estoque">Ver estoque</a><a class="btn ghost" href="#simulador">Simular parcela</a></div>
+    </div>
+    <div class="prog" aria-hidden="true"><i id="bar"></i></div>
+    <div class="hint" id="hint">Role para acender o showroom ↓</div>
+  </div>
+</header>
+
+<style>
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:32px;align-items:center}
+.filters button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:500 15px Archivo,sans-serif;cursor:pointer}
+.filters button[aria-pressed=true]{background:#fff;color:#0a0a0b;border-color:#fff}
+.filters input{flex:1 1 220px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Archivo,sans-serif}
+.cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px;margin-top:24px}
+.car{border-radius:18px;background:var(--bg2);border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column}
+.car .ph{aspect-ratio:16/10;background:repeating-conic-gradient(#1b1b1f 0 25%,#101013 0 50%) 0 100%/36px 36px;display:grid;place-items:end center;padding:0 8% 10%;position:relative}
+.car .ph::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 0,#dfe8ff30,#0000 70%)}
+.car .ph svg{width:100%;position:relative}
+.car .ph span{position:absolute;left:12px;top:12px;font-size:13px;background:#0a0a0bcc;padding:4px 10px;border-radius:999px}
+.car .t{padding:16px 18px 18px;display:grid;gap:6px;flex:1}
+.car .t p{color:var(--mut);font-size:15px}
+.car .t .btn{margin-top:10px;min-height:44px;font-size:15px}
+.empty{padding:40px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:18px;margin-top:24px}
+</style>
+<section class="band" id="estoque"><div class="wrap">
+  <div class="head">
+    <h2>Estoque na vitrine.</h2>
+    <p>Escolha o modelo e chame no WhatsApp: a mensagem já vai com o carro que você viu.</p>
+  </div>
+  <div class="filters" id="filters">
+    <button aria-pressed="true" data-f="Todos">Todos</button><button aria-pressed="false" data-f="SUV">SUV</button><button aria-pressed="false" data-f="Hatch">Hatch</button><button aria-pressed="false" data-f="Sedã">Sedã</button><button aria-pressed="false" data-f="Picape">Picape</button>
+    <input id="q" type="search" placeholder="Buscar modelo ou marca" aria-label="Buscar modelo ou marca">
+  </div>
+  <div class="cars" id="cars"></div>
+  <p class="note" style="margin-top:14px">Estoque de exemplo, montado a partir dos posts recentes do @r3.autos. Na versão final, os carros vêm de um painel que a própria loja atualiza.</p>
+</div></section>
+
+<style>
+.sim{background:var(--bg2)}
+.simg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:36px}
+.fld{display:grid;gap:8px;margin-bottom:22px}
+.fld label{font-weight:700;display:flex;justify-content:space-between;gap:12px}
+.fld label output{font-weight:500;color:var(--mut);white-space:nowrap}
+.fld input[type=range]{width:100%;accent-color:var(--red);height:32px}
+.fld input[type=number]{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Archivo,sans-serif;width:100%}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Archivo,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:#0a0a0b}
+.res{border-radius:22px;padding:clamp(24px,4vw,44px);background:radial-gradient(90% 80% at 50% 0,#dfe8ff1c,#0000 70%),var(--bg);border:1px solid var(--line);text-align:center}
+.res .big{font-size:clamp(48px,7vw,84px);font-weight:800;letter-spacing:-.03em;line-height:1;margin:10px 0 6px;white-space:nowrap}
+.res dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:26px 0 22px;text-align:left}
+.res dt{font-size:13px;color:var(--mut)}.res dd{margin:2px 0 0;font-weight:700;white-space:nowrap}
+@media(max-width:760px){.simg{grid-template-columns:minmax(0,1fr)}.res dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band sim" id="simulador"><div class="wrap">
+  <div class="head">
+    <h2>Quanto fica a parcela?</h2>
+    <p>Ajuste o valor, a entrada e o prazo. A simulação atualiza na hora.</p>
+  </div>
+  <div class="simg">
+    <div>
+      <div class="fld"><label for="val">Valor do carro <output id="valo"></output></label><input id="val" type="range" min="30000" max="250000" step="1000" value="95000"></div>
+      <div class="fld"><label for="ent">Entrada <output id="ento"></output></label><input id="ent" type="range" min="0" max="80" step="5" value="30"></div>
+      <div class="fld"><label>Prazo</label><div class="seg" id="prazo"><button aria-pressed="false" data-n="24">24x</button><button aria-pressed="false" data-n="36">36x</button><button aria-pressed="true" data-n="48">48x</button><button aria-pressed="false" data-n="60">60x</button></div></div>
+      <div class="fld"><label for="tx">Taxa ao mês (%)</label><input id="tx" type="number" min="0" max="5" step="0.01" value="1.89" inputmode="decimal"></div>
+    </div>
+    <div class="res" aria-live="polite">
+      <p class="note">Parcela estimada</p>
+      <p class="big" id="parc"></p>
+      <p class="note" id="parcn"></p>
+      <dl><div><dt>Entrada</dt><dd id="r1"></dd></div><div><dt>Valor financiado</dt><dd id="r2"></dd></div><div><dt>Total pago</dt><dd id="r3"></dd></div></dl>
+      <a class="btn" id="simwa" href="#" rel="noopener">Pedir aprovação no WhatsApp</a>
+      <p class="note" style="margin-top:14px">Simulação ilustrativa pela tabela Price. Taxa e aprovação dependem da análise de crédito do banco.</p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.tr>div>p{margin-top:16px;color:var(--mut);font-size:17px}
+form.tf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:clamp(20px,3vw,32px);border-radius:22px;background:var(--bg2);border:1px solid var(--line)}
+form.tf label{display:grid;gap:6px;font-weight:700;font-size:15px}
+form.tf .full{grid-column:1/-1}
+form.tf input,form.tf select{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Archivo,sans-serif;width:100%}
+@media(max-width:760px){.tr{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){form.tf{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="troca"><div class="wrap tr">
+  <div>
+    <h2>Seu usado entra como parte do pagamento.</h2>
+    <p>Preencha os dados do seu carro e mande direto para a equipe. A avaliação final é feita na loja, com o carro presente.</p>
+    <ul class="chips" style="margin-top:22px"><li>Avaliação sem compromisso</li><li>Quitamos o financiamento do usado</li></ul>
+    <p class="note">Condições de troca a confirmar com a loja.</p>
+  </div>
+  <form class="tf" id="tf">
+    <label class="full">Marca e modelo<input name="m" required placeholder="Ex.: Chevrolet Onix LT" autocomplete="off"></label>
+    <label>Ano<input name="a" required inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="2019"></label>
+    <label>Quilometragem<input name="k" inputmode="numeric" placeholder="65.000"></label>
+    <label>Câmbio<select name="c"><option>Manual</option><option>Automático</option></select></label>
+    <label>Está financiado?<select name="f"><option>Não</option><option>Sim</option></select></label>
+    <label class="full">Carro que quer levar<input name="i" placeholder="Ex.: Hyundai Creta 2023" autocomplete="off"></label>
+    <button class="btn full" type="submit">Enviar avaliação pelo WhatsApp</button>
+  </form>
+</div></section>
+
+<style>
+.gal{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;margin-top:32px}
+.gal figure{flex:0 0 min(74vw,300px);margin:0;scroll-snap-align:start}
+.gal .pic{aspect-ratio:4/5;border-radius:18px;position:relative;overflow:hidden;background:repeating-conic-gradient(#e6e6e6 0 25%,#151517 0 50%) 0 100%/48px 48px}
+.gal .pic::before{content:"";position:absolute;inset:0;background:linear-gradient(#0a0a0bf2 0 55%,#0a0a0b66)}
+.gal .pic b{position:absolute;left:16px;right:16px;top:18px;font:italic 800 26px/1 Archivo,sans-serif;text-transform:uppercase}
+.gal .pic svg{position:absolute;left:50%;bottom:22%;width:70%;transform:translateX(-50%)}
+.gal .pic span{position:absolute;left:12px;bottom:12px;font-size:13px;background:#0a0a0bcc;padding:4px 10px;border-radius:999px}
+.gal figcaption{margin-top:10px;font-weight:700}
+.galnav{display:flex;gap:10px}
+.galnav button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-size:20px;cursor:pointer}
+.galnav button:hover{border-color:var(--red)}
+</style>
+<section class="band" id="sonhos" style="background:var(--bg2)"><div class="wrap">
+  <div class="head">
+    <h2>Sonhos realizados.</h2>
+    <div class="galnav"><button id="prev" aria-label="Anterior">←</button><button id="next" aria-label="Próxima">→</button></div>
+  </div>
+  <div class="gal" id="gal" tabindex="0" aria-label="Galeria de entregas"></div>
+  <p class="note">Espaço para as fotos de entrega com laço do Instagram, publicadas com autorização dos clientes.</p>
+</div></section>
+
+<style>
+.route{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:44px}
+.route::before{content:"";position:absolute;left:12px;right:12px;top:11px;height:2px;background:repeating-linear-gradient(90deg,var(--red) 0 10px,#0000 10px 18px)}
+.stop{position:relative;padding-top:40px}
+.stop::before{content:"";position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--bg);border:3px solid var(--red)}
+.stop p{color:var(--mut);margin-top:8px}
+@media(max-width:760px){.route{grid-template-columns:minmax(0,1fr)}.route::before{left:11px;right:auto;top:12px;bottom:12px;width:2px;height:auto;background:repeating-linear-gradient(180deg,var(--red) 0 10px,#0000 10px 18px)}.stop{padding:0 0 0 44px}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Da vitrine para a sua garagem.</h2>
+  <div class="route">
+    <div class="stop"><h3>Escolha o carro</h3><p>Pelo site, pelo Instagram ou visitando a loja.</p></div>
+    <div class="stop"><h3>Test drive</h3><p>Agende pelo WhatsApp e dirija antes de decidir.</p></div>
+    <div class="stop"><h3>Crédito e troca</h3><p>Simulamos com os bancos e avaliamos o seu usado.</p></div>
+    <div class="stop"><h3>Entrega com laço</h3><p>Documentação pronta e a foto do sonho realizado.</p></div>
+  </div>
+</div></section>
+
+<style>
+.loja{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;background:var(--bg2)}
+.addr{display:grid;gap:2px;background:var(--line);border:2px solid var(--line);border-radius:18px;overflow:hidden}
+.addr div{background:var(--bg);padding:18px 20px}
+.addr p{color:var(--mut);font-size:15px;margin-top:4px}
+.addr a{text-decoration:none;font-weight:700}
+.map{aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:#111114}
+.map svg{width:100%;height:100%;display:block}
+@media(max-width:760px){.loja{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="loja" style="background:var(--bg2)"><div class="wrap loja" style="background:none">
+  <div>
+    <h2>Vem pra R3.</h2>
+    <p style="margin-top:16px;color:var(--mut);font-size:17px">Showroom coberto na Zona Norte do Recife. Passe para ver os carros de perto.</p>
+    <div class="addr" style="margin-top:24px">
+      <div><h3>Endereço</h3><p>Rua José Natário, 175, Loja 6, Recife, PE, 50900-000</p><p><a href="https://www.google.com/maps/search/?api=1&query=Rua+Jos%C3%A9+Nat%C3%A1rio+175+Recife" rel="noopener">Abrir no Google Maps →</a></p></div>
+      <div><h3>Telefones</h3><p>WhatsApp (81) 99573-1669 · (81) 98665-5324 · Fixo (81) 3771-9984</p></div>
+    </div>
+  </div>
+  <div class="map" aria-hidden="true">
+    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+      <rect width="400" height="300" fill="#121215"/>
+      <g stroke="#26262b" stroke-width="14" fill="none"><path d="M-10 90H410M-10 210H410M90-10V310M300-10V310"/><path d="M-10 280L410 20" stroke-width="20" stroke="#2e2e34"/></g>
+      <g stroke="#1b1b1f" stroke-width="4"><path d="M-10 150H410M190-10V310"/></g>
+      <circle cx="190" cy="150" r="46" fill="#e3261c22"/><circle cx="190" cy="150" r="22" fill="#e3261c44"/>
+      <path d="M190 158c-14-18-20-26-20-36a20 20 0 0 1 40 0c0 10-6 18-20 36z" fill="#e3261c"/><circle cx="190" cy="122" r="7" fill="#fff"/>
+      <text x="212" y="140" fill="#f5f5f3" font-family="Archivo,sans-serif" font-weight="800" font-size="16">R3 Autos</text>
+    </svg>
+  </div>
+</div></section>
+
+<style>
+.cta{background:var(--red);color:#fff}
+.cta .wrap{display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap}
+.cta h2{max-width:16ch}.cta p{margin-top:12px;font-size:18px}
+.cta .btn{background:#0a0a0b;font-size:18px;min-height:58px;padding:0 28px}.cta .btn:hover{background:#222}
+footer{padding:36px max(5vw,16px) 96px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--mut)}
+.fab{position:fixed;right:18px;bottom:18px;z-index:30;width:60px;height:60px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 6px 20px #0008}
+.fab svg{width:32px;height:32px;fill:#fff}
+</style>
+<section class="band cta" id="contato"><div class="wrap">
+  <div><h2>Viu um carro? Chama a gente.</h2><p>Atendimento pelo WhatsApp, com foto, vídeo e simulação.</p></div>
+  <div><a class="btn" href="https://wa.me/5581995731669" rel="noopener">WhatsApp (81) 99573-1669</a></div>
+</div></section>
+
+<footer><div class="wrap">
+  <span><strong style="color:var(--ink)">R3 Autos</strong> · Seminovos em Recife</span>
+  <a href="https://www.instagram.com/r3.autos/" rel="noopener">Instagram @r3.autos</a>
+  <span class="note">Demonstração. Estoque, textos e condições a confirmar com a loja.</span>
+</div></footer>
+
+<a class="fab" href="https://wa.me/5581995731669" aria-label="Conversar no WhatsApp" rel="noopener"><svg viewBox="0 0 32 32"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-3.9-.5-5.6-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.9.8.6-.1 1.9-.8 2.2-1.5s.3-1.3.2-1.5-.3-.2-.6-.4z"/></svg></a>
+
+<script>
+{
+const WA='5581995731669';
+const wa=t=>'https://wa.me/'+WA+'?text='+encodeURIComponent(t);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const brl2=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+/* Perfil lateral do carro (coordenadas: chão em y=0, frente à direita). Usado no SVG dos cards e no canvas. */
+const BODY='M40 -70L30 -150Q40 -200 90 -210L250 -225Q330 -320 420 -330L640 -330Q720 -325 790 -235L930 -205Q975 -195 980 -150L975 -75Q970 -55 940 -55L888 -55A88 88 0 0 0 712 -55L308 -55A88 88 0 0 0 132 -55L60 -55Q40 -55 40 -70Z';
+const GLASS='M262 -222Q335 -300 425 -312L632 -312Q692 -308 752 -232Z';
+const carSvg=c=>`<svg viewBox="0 -345 1010 360" aria-hidden="true"><ellipse cx="510" cy="8" rx="470" ry="14" fill="#000" opacity=".55"/><path d="${BODY}" fill="${c}"/><path d="${BODY}" fill="url(#sh)" opacity=".5"/><path d="${GLASS}" fill="#0d0f14"/><path d="M528 -312V-226" stroke="${c}" stroke-width="10"/><path d="M95 -203L252 -218" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>${[220,800].map(x=>`<circle cx="${x}" cy="-55" r="74" fill="#0b0b0c"/><circle cx="${x}" cy="-55" r="46" fill="#9aa0a8"/><circle cx="${x}" cy="-55" r="14" fill="#2a2c31"/>`).join('')}<path d="M905 -200L968 -188Q972 -175 960 -170L915 -178Z" fill="#eef3ff"/><path d="M34 -160L36 -190Q50 -200 70 -202L62 -165Z" fill="#e3261c"/></svg>`;
+document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient></defs></svg>');
+
+/* ===== Estoque ===== */
+const cars=[
+ ['Hyundai Creta','2023','SUV','Automático','#c9ccd1'],
+ ['Fiat Fastback','2023','SUV','Automático','#2b2d33'],
+ ['Fiat Toro Endurance','2018','Picape','Flex','#d8d9db'],
+ ['Chevrolet S10','','Picape','Diesel','#5b5148'],
+ ['Toyota Corolla','','Sedã','Automático','#4a4d54'],
+ ['Chevrolet Onix','','Hatch','Flex','#7d8590'],
+ ['Hyundai HB20','','Hatch','Flex','#e5e6e8'],
+ ['Hyundai Creta','','SUV','Flex','#9fa5ad']
+];
+let F='Todos';
+const box=document.getElementById('cars'),q=document.getElementById('q');
+function drawCars(){
+  const s=q.value.trim().toLowerCase();
+  const l=cars.filter(c=>(F==='Todos'||c[2]===F)&&(!s||c[0].toLowerCase().includes(s)));
+  box.innerHTML=l.length?l.map(([m,a,t,c,col])=>{const n=m+(a?' '+a:'');return `<article class="car"><div class="ph"><span>${esc(t)}</span>${carSvg(col)}</div><div class="t"><h3>${esc(n)}</h3><p>${esc(c)}${a?'':' · ano sob consulta'} · Valor sob consulta</p><a class="btn" href="${wa('Olá! Vi no site o '+n+' e quero saber mais.')}" rel="noopener">Tenho interesse</a></div></article>`}).join(''):'';
+  if(!l.length)box.innerHTML='<p class="empty" style="grid-column:1/-1">Nenhum carro com esse filtro agora. Chame no WhatsApp que a equipe procura para você.</p>';
+}
+document.getElementById('filters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F=b.dataset.f;document.querySelectorAll('#filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawCars()});
+q.addEventListener('input',drawCars);drawCars();
+
+/* ===== Simulador (tabela Price) ===== */
+const $=id=>document.getElementById(id);
+let N=48;
+function sim(){
+  const V=+$('val').value,e=+$('ent').value/100,i=Math.max(0,+$('tx').value||0)/100;
+  const E=V*e,Fi=V-E,p=i?Fi*i/(1-Math.pow(1+i,-N)):Fi/N;
+  $('valo').textContent=brl(V);$('ento').textContent=Math.round(e*100)+'% · '+brl(E);
+  $('parc').textContent=brl2(p);$('parcn').textContent=N+' parcelas · taxa de '+(i*100).toLocaleString('pt-BR')+'% ao mês';
+  $('r1').textContent=brl(E);$('r2').textContent=brl(Fi);$('r3').textContent=brl(E+p*N);
+  $('simwa').href=wa(`Olá! Simulei no site: carro de ${brl(V)}, entrada de ${brl(E)}, ${N}x de ${brl2(p)}. Podem analisar meu crédito?`);
+}
+['val','ent','tx'].forEach(k=>$(k).addEventListener('input',sim));
+$('prazo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;N=+b.dataset.n;document.querySelectorAll('#prazo button').forEach(x=>x.setAttribute('aria-pressed',x===b));sim()});
+sim();
+
+/* ===== Troca: monta a mensagem e abre o WhatsApp (nada é enviado sem o cliente tocar em Enviar) ===== */
+$('tf').addEventListener('submit',e=>{
+  e.preventDefault();const d=new FormData(e.target);
+  const t=`Olá! Quero avaliar meu carro na troca.\nCarro: ${d.get('m')} ${d.get('a')}\nKm: ${d.get('k')||'não informado'}\nCâmbio: ${d.get('c')}\nFinanciado: ${d.get('f')}\nQuero levar: ${d.get('i')||'ainda escolhendo'}`;
+  const a=document.createElement('a');a.href=wa(t);a.rel='noopener';a.target='_blank';document.body.appendChild(a);a.click();a.remove();
+});
+
+/* ===== Galeria ===== */
+const gal=[['Creta 2023','#c9ccd1'],['Onix','#7d8590'],['Corolla','#4a4d54'],['S10','#5b5148'],['HB20','#e5e6e8'],['Fastback 2023','#2b2d33']];
+const G=$('gal');
+G.innerHTML=gal.map(([c,col])=>`<figure><div class="pic"><b>Mais um sonho realizado</b>${carSvg(col)}<span>Substituir pela foto da entrega</span></div><figcaption>${c}</figcaption></figure>`).join('');
+const step=d=>{const f=G.querySelector('figure');G.scrollBy({left:d*(f.offsetWidth+16),behavior:'smooth'})};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+G.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){step(1);e.preventDefault()}if(e.key==='ArrowLeft'){step(-1);e.preventDefault()}});
+
+/* ===== Cena do showroom (scroll-scrubbing) =====
+   A rolagem vira P (0 a 1). Fases: 0–0,3 luzes acendem · 0,36–0,64 scanner e pontos de inspeção · 0,72–0,86 laço cai no teto. */
+const nav=document.querySelector('.nav'),cv=$('scene'),cx=cv.getContext('2d'),hero=document.querySelector('.hero');
+const caps=[...document.querySelectorAll('.cap')],bar=$('bar'),hint=$('hint');
+const pB=new Path2D(BODY),pG=new Path2D(GLASS),pHL=new Path2D('M905 -200L968 -188Q972 -175 960 -170L915 -178Z'),pTL=new Path2D('M34 -160L36 -190Q50 -200 70 -202L62 -165Z');
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>1-Math.pow(1-t,3);
+let W=0,H=0,P=0;
+function hex(x,y,r,fy){cx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k;cx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a)*fy)}cx.closePath()}
+function render(){
+  const L=Math.max(.12,ease(cl(P/.3))),Z=1+.16*ease(P),hz=H*.5,cxm=W/2;
+  cx.fillStyle='#050506';cx.fillRect(0,0,W,H);
+  const wall=cx.createLinearGradient(0,hz*.2,0,hz);wall.addColorStop(0,'#050506');wall.addColorStop(1,`rgba(70,74,84,${.55*L})`);cx.fillStyle=wall;cx.fillRect(0,0,W,hz);
+  /* piso xadrez em perspectiva */
+  const fh=(H-hz)*Z,tw=.55;
+  for(let z=1;z<26;z+=tw){
+    const y1=hz+fh/z,y2=hz+fh/(z+tw);if(y2>H)continue;
+    const fade=cl(1-z/24)*L;
+    for(let i=-34;i<34;i++){
+      const lit=((i+Math.round(z/tw))&1)===0;
+      cx.fillStyle=lit?`rgba(205,208,214,${.8*fade})`:`rgba(10,10,12,${fade})`;
+      cx.beginPath();cx.moveTo(cxm+i*tw*fh/z,y1);cx.lineTo(cxm+(i+1)*tw*fh/z,y1);cx.lineTo(cxm+(i+1)*tw*fh/(z+tw),y2);cx.lineTo(cxm+i*tw*fh/(z+tw),y2);cx.fill();
+    }
+  }
+  const fl=cx.createLinearGradient(0,hz,0,H);fl.addColorStop(0,'#050506');fl.addColorStop(.35,'#05050600');cx.fillStyle=fl;cx.fillRect(0,hz,W,H-hz);
+  /* teto com luzes hexagonais que acendem em sequência */
+  const ch=hz*.95*Z;let idx=0;
+  for(let z=1.6;z<12;z+=1.1){for(let i=-6;i<=6;i++){
+    const y=hz-ch/z,x=cxm+i*1.4*ch/z,r=.42*ch/z,on=P>idx%13/13*.28+Math.floor(z)*.004;idx++;
+    if(y<-r)continue;hex(x,y,r,.32);
+    if(on){cx.strokeStyle=`rgba(223,232,255,${.18*cl(1-z/12)})`;cx.lineWidth=Math.max(2,10/z);cx.stroke();cx.strokeStyle=`rgba(240,245,255,${cl(1.1-z/12)})`;cx.lineWidth=Math.max(1,3/z);cx.stroke()}
+    else{cx.strokeStyle='rgba(80,84,92,.25)';cx.lineWidth=1;cx.stroke()}
+  }}
+  /* carro */
+  const s=Math.min(W*(W>900?.56:.8),H*1.05)/1010*Z,gx=cxm-505*s+(W>900?W*.14:0),gy=hz+(H-hz)*.62*Z;
+  const glow=cx.createRadialGradient(cxm,gy,10,cxm,gy,560*s);glow.addColorStop(0,`rgba(223,232,255,${.22*L})`);glow.addColorStop(1,'rgba(223,232,255,0)');cx.fillStyle=glow;cx.fillRect(0,hz,W,H-hz);
+  cx.save();cx.translate(gx,gy);cx.scale(s,s);
+  cx.save();cx.scale(1,-.35);cx.globalAlpha=.12*L;cx.fillStyle='#8c919a';cx.fill(pB);cx.restore();
+  cx.fillStyle='rgba(0,0,0,.6)';cx.beginPath();cx.ellipse(510,4,480,16,0,0,7);cx.fill();
+  const g=cx.createLinearGradient(0,-330,0,-55);g.addColorStop(0,`rgb(${70+60*L},${73+60*L},${80+62*L})`);g.addColorStop(.5,'#1c1e23');g.addColorStop(1,'#0c0d10');
+  cx.fillStyle=g;cx.fill(pB);cx.fillStyle='#07080b';cx.fill(pG);
+  cx.strokeStyle=`rgba(255,255,255,${.12+.3*L})`;cx.lineWidth=2.5/s;cx.stroke(pB);
+  cx.beginPath();cx.moveTo(95,-203);cx.lineTo(252,-218);cx.moveTo(440,-318);cx.lineTo(625,-318);cx.strokeStyle=`rgba(255,255,255,${.5*L})`;cx.lineWidth=3;cx.stroke();
+  cx.beginPath();cx.moveTo(528,-312);cx.lineTo(528,-226);cx.strokeStyle='#15161a';cx.lineWidth=10;cx.stroke();
+  for(const x of [220,800]){cx.fillStyle='#0b0b0c';cx.beginPath();cx.arc(x,-55,74,0,7);cx.fill();cx.fillStyle=`rgb(${90+70*L},${94+70*L},${100+70*L})`;cx.beginPath();cx.arc(x,-55,46,0,7);cx.fill();cx.strokeStyle='#2a2c31';cx.lineWidth=7;for(let k=0;k<5;k++){const a=k*1.2566+P*4;cx.beginPath();cx.moveTo(x,-55);cx.lineTo(x+40*Math.cos(a),-55+40*Math.sin(a));cx.stroke()}}
+  const hl=P>.3?cl((P-.3)/.05):0;
+  cx.fillStyle=`rgba(${120+135*hl},${120+130*hl},${130+125*hl},1)`;cx.fill(pHL);cx.fillStyle='#e3261c';cx.fill(pTL);
+  if(hl){const b=cx.createRadialGradient(965,-185,0,965,-185,260);b.addColorStop(0,`rgba(235,242,255,${.55*hl})`);b.addColorStop(1,'rgba(235,242,255,0)');cx.fillStyle=b;cx.beginPath();cx.moveTo(960,-190);cx.lineTo(1260,-260);cx.lineTo(1260,-40);cx.closePath();cx.fill()}
+  /* scanner */
+  const sc=cl((P-.36)/.24);
+  if(sc>0&&sc<1){
+    const sx=20+960*sc;
+    cx.save();cx.clip(pB);cx.beginPath();cx.rect(0,-340,sx,340);cx.clip();cx.strokeStyle='rgba(223,232,255,.55)';cx.lineWidth=1.2/s;
+    for(let y=-330;y<0;y+=22){cx.beginPath();cx.moveTo(0,y);cx.lineTo(1000,y);cx.stroke()}
+    for(let x=0;x<1000;x+=22){cx.beginPath();cx.moveTo(x,-340);cx.lineTo(x,0);cx.stroke()}
+    cx.restore();
+    const sb=cx.createLinearGradient(sx-60,0,sx+6,0);sb.addColorStop(0,'rgba(223,232,255,0)');sb.addColorStop(1,'rgba(223,232,255,.55)');cx.fillStyle=sb;cx.fillRect(sx-60,-380,66,400);
+    cx.fillStyle='#fff';cx.fillRect(sx,-380,2/s,400);
+  }
+  /* pontos de inspeção */
+  const pts=[[945,-185,'Revisão',1],[470,-318,'Laudo cautelar',1],[800,-55,'Pneus e freios',0],[600,-150,'Documentação',0]];
+  pts.forEach(([x,y,t,up],k)=>{
+    const a=cl((P-.42-k*.04)/.05)*(1-cl((P-.68)/.05));if(a<=0)return;
+    cx.globalAlpha=a;cx.fillStyle='#e3261c';cx.beginPath();cx.arc(x,y,9,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2/s;cx.beginPath();cx.arc(x,y,16+6*Math.sin(P*60),0,7);cx.stroke();
+    if(W>=700){const ly=up?y-90:y+110,lx=x+(x>700?40:-40);cx.beginPath();cx.moveTo(x,y);cx.lineTo(lx,ly);cx.lineTo(lx+(x>700?60:-60),ly);cx.stroke();
+      cx.save();cx.scale(1/s,1/s);cx.font='700 15px Archivo,sans-serif';cx.fillStyle='#fff';cx.textAlign=x>700?'left':'right';cx.fillText('✓ '+t,(lx+(x>700?70:-70))*s,(ly+5)*s);cx.restore()}
+    cx.globalAlpha=1;
+  });
+  /* laço vermelho */
+  const bw=ease(cl((P-.72)/.14));
+  if(bw>0){
+    const off=(1-bw)*-(gy/s+200);
+    cx.save();cx.clip(pB);cx.globalAlpha=bw;cx.fillStyle='#c81d15';cx.fillRect(490,-340,46,300);cx.restore();
+    cx.save();cx.translate(513,-332+off);
+    const rg=cx.createLinearGradient(-120,-80,120,40);rg.addColorStop(0,'#ff4a3d');rg.addColorStop(1,'#a8150f');cx.fillStyle=rg;
+    for(const sg of [-1,1]){cx.beginPath();cx.ellipse(sg*62,-34,72,38,sg*-.45,0,7);cx.fill();cx.beginPath();cx.moveTo(sg*10,0);cx.lineTo(sg*70,70);cx.lineTo(sg*44,74);cx.lineTo(0,10);cx.fill()}
+    cx.fillStyle='#6e0d09';for(const sg of [-1,1]){cx.beginPath();cx.ellipse(sg*55,-34,30,13,sg*-.45,0,7);cx.fill()}
+    cx.fillStyle='#e3261c';cx.beginPath();cx.ellipse(0,-12,26,22,0,0,7);cx.fill();
+    cx.restore();
+  }
+  cx.restore();
+  const v=[P<.3?1:cl(1-(P-.3)/.06),P<.36?cl((P-.3)/.06):P<.64?1:cl(1-(P-.64)/.06),cl((P-.76)/.08)];
+  caps.forEach((c,i)=>{c.style.opacity=v[i];c.style.transform=`translateY(${(1-v[i])*16}px)`;c.style.pointerEvents=v[i]>.5?'auto':'none'});
+  bar.style.height=(P*100)+'%';hint.style.opacity=P<.05?1:0;
+}
+function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);render()}
+let ticking=false;
+function onScroll(){if(ticking)return;ticking=true;requestAnimationFrame(()=>{const b=hero.getBoundingClientRect();P=cl(-b.top/(b.height-innerHeight));nav.classList.toggle('solid',b.bottom<innerHeight+120);render();ticking=false})}
+const ro=new ResizeObserver(size);ro.observe(cv);
+addEventListener('scroll',onScroll,{passive:true});
+if(document.fonts)document.fonts.ready.then(render);
+size();onScroll();
+}
+</script>
+</body>
+</html>
